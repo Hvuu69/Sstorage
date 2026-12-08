@@ -11,7 +11,8 @@ public record UserAccountResponse(
         String email,
         String role,
         UserStatus status,
-        UUID dealerId
+        UUID dealerId,
+        String employeeCode
 ) {
     public static UserAccountResponse from(AppUser user) {
         return new UserAccountResponse(
@@ -20,7 +21,8 @@ public record UserAccountResponse(
                 user.getUsername(),
                 user.getRole().getCode().name(),
                 user.getStatus(),
-                user.getDealerId()
+                user.getDealerId(),
+                user.getEmployeeCode()
         );
     }
 }

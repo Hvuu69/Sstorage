@@ -9,9 +9,8 @@ import jakarta.validation.constraints.Size;
 import java.util.UUID;
 
 public record UserCreateRequest(
-        @NotBlank @Size(max = 150) String fullName,
         @NotBlank @Email @Size(max = 254) String email,
-        @NotBlank @Size(min = 8, max = 72) String password,
+        @Size(max = 30) String employeeCode,
         @NotNull Role role,
         UUID dealerId
 ) {}

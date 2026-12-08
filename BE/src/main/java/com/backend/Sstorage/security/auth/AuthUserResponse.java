@@ -9,7 +9,8 @@ public record AuthUserResponse(
         String email,
         String fullName,
         String role,
-        UUID dealerId
+        UUID dealerId,
+        boolean mustChangePassword
 ) {
     public static AuthUserResponse from(AppUser user) {
         return new AuthUserResponse(
@@ -17,7 +18,8 @@ public record AuthUserResponse(
                 user.getUsername(),
                 user.getFullName(),
                 user.getRole().getCode().name(),
-                user.getDealerId()
+                user.getDealerId(),
+                user.isMustChangePassword()
         );
     }
 }

@@ -1,5 +1,7 @@
 package com.backend.Sstorage.security.auth;
 
+import com.backend.Sstorage.common.audit.AuditEvent;
+import com.backend.Sstorage.common.audit.AuditPort;
 import com.backend.Sstorage.security.user.AppUser;
 import com.backend.Sstorage.security.user.UserRepository;
 import org.springframework.beans.factory.ObjectProvider;
@@ -33,16 +35,19 @@ public class PasswordResetService {
     private final UserRepository users;
     private final PasswordEncoder encoder;
     private final ObjectProvider<JavaMailSender> mailSender;
+    private final AuditPort auditPort;
     private final SecureRandom random = new SecureRandom();
     @Value("${app.mail.from:}")
     private String mailFrom;
 
     public PasswordResetService(PasswordResetChallengeRepository challenges, UserRepository users,
-                                PasswordEncoder encoder, ObjectProvider<JavaMailSender> mailSender) {
+                                PasswordEncoder encoder, ObjectProvider<JavaMailSender> mailSender,
+                                AuditPort auditPort) {
         this.challenges = challenges;
         this.users = users;
         this.encoder = encoder;
         this.mailSender = mailSender;
+        this.auditPort = auditPort;
     }
 
     @Transactional
@@ -106,6 +111,8 @@ public class PasswordResetService {
         user.changePassword(encoder.encode(password));
         users.save(user);
         challenges.delete(challenge);
+        auditPort.record(new AuditEvent("USER_PASSWORD_RESET", "USER_ACCOUNT", user.getId(),
+                user.getUsername(), null, null));
     }
 
     private String normalize(String email) { return email.trim().toLowerCase(Locale.ROOT); }

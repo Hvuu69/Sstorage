@@ -19,6 +19,11 @@ import com.backend.Sstorage.security.user.api.dto.UserUpdateRequest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailException;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.security.SecureRandom;
 import java.util.UUID;
 
 @Service
@@ -35,15 +41,22 @@ public class UserAdminService {
     private final PasswordEncoder passwordEncoder;
     private final AuditPort auditPort;
     private final CurrentActorProvider actorProvider;
+    private final ObjectProvider<JavaMailSender> mailSender;
+    private final SecureRandom secureRandom = new SecureRandom();
+    private static final String PASSWORD_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
+    @Value("${app.mail.from:}")
+    private String mailFrom;
 
     public UserAdminService(UserRepository userRepository, UserRoleRepository roleRepository,
                             PasswordEncoder passwordEncoder, AuditPort auditPort,
-                            CurrentActorProvider actorProvider) {
+                            CurrentActorProvider actorProvider,
+                            ObjectProvider<JavaMailSender> mailSender) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
         this.auditPort = auditPort;
         this.actorProvider = actorProvider;
+        this.mailSender = mailSender;
     }
 
     @Transactional(readOnly = true)
@@ -53,7 +66,8 @@ public class UserAdminService {
             String pattern = "%" + search.trim().toLowerCase(Locale.ROOT) + "%";
             specification = specification.and((root, query, builder) -> builder.or(
                     builder.like(builder.lower(root.get("fullName")), pattern),
-                    builder.like(builder.lower(root.get("email")), pattern)));
+                    builder.like(builder.lower(root.get("email")), pattern),
+                    builder.like(builder.lower(root.get("employeeCode")), pattern)));
         }
         if (role != null) {
             specification = specification.and((root, query, builder) ->
@@ -77,8 +91,15 @@ public class UserAdminService {
         ensureUniqueEmail(email, null);
         UserRole role = findRole(request.role());
         UUID dealerId = dealerIdFor(request.role(), request.dealerId());
+        String employeeCode = normalizeEmployeeCode(request.employeeCode());
+        if (employeeCode == null) employeeCode = generateEmployeeCode();
+        else if (userRepository.existsByEmployeeCodeIgnoreCase(employeeCode)) {
+            throw new BusinessConflictException("EMPLOYEE_CODE_EXISTS", "Mã số nhân viên đã được sử dụng.");
+        }
+        String temporaryPassword = generateTemporaryPassword();
         AppUser user = userRepository.saveAndFlush(new AppUser(role, dealerId,
-                request.fullName().trim(), email, passwordEncoder.encode(request.password()), UserStatus.ACTIVE));
+                displayNameFromEmail(email), email, passwordEncoder.encode(temporaryPassword), UserStatus.ACTIVE, employeeCode, true));
+        sendWelcomeEmail(user, temporaryPassword);
         audit("USER_CREATED", user, null, snapshot(user));
         return UserAccountResponse.from(user);
     }
@@ -177,7 +198,51 @@ public class UserAdminService {
         values.put("role", user.getRole().getCode());
         values.put("status", user.getStatus());
         values.put("dealerId", user.getDealerId());
+        values.put("employeeCode", user.getEmployeeCode());
         return values;
+    }
+
+    private String normalizeEmployeeCode(String employeeCode) {
+        if (employeeCode == null || employeeCode.isBlank()) return null;
+        return employeeCode.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private String generateEmployeeCode() {
+        for (int attempt = 0; attempt < 20; attempt++) {
+            String code = "NV" + String.format("%06d", secureRandom.nextInt(1_000_000));
+            if (!userRepository.existsByEmployeeCodeIgnoreCase(code)) return code;
+        }
+        throw new InvalidRequestException("EMPLOYEE_CODE_GENERATION_FAILED", "Không thể tạo mã nhân viên. Vui lòng thử lại.");
+    }
+
+    private String generateTemporaryPassword() {
+        StringBuilder password = new StringBuilder(16);
+        for (int i = 0; i < 16; i++) password.append(PASSWORD_CHARS.charAt(secureRandom.nextInt(PASSWORD_CHARS.length())));
+        return password.toString();
+    }
+
+    private String displayNameFromEmail(String email) {
+        String localPart = email.substring(0, email.indexOf('@'));
+        return localPart.replaceAll("[._-]+", " ").trim();
+    }
+
+    private void sendWelcomeEmail(AppUser user, String temporaryPassword) {
+        JavaMailSender sender = mailSender.getIfAvailable();
+        if (sender == null) throw new InvalidRequestException("EMAIL_SENDER_UNAVAILABLE", "Máy chủ chưa cấu hình gửi email.");
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setTo(user.getUsername());
+        if (mailFrom != null && !mailFrom.isBlank()) message.setFrom(mailFrom);
+        message.setSubject("Tài khoản Sstorage của bạn");
+        message.setText("Tài khoản của bạn đã được tạo.\nEmail đăng nhập: " + user.getUsername()
+                + "\nMã số nhân viên: " + user.getEmployeeCode()
+                + "\nVai trò: " + user.getRole().getCode()
+                + "\nMật khẩu tạm thời: " + temporaryPassword
+                + "\n\nSau khi đăng nhập, hệ thống sẽ yêu cầu bạn đặt mật khẩu mới.");
+        try {
+            sender.send(message);
+        } catch (MailException exception) {
+            throw new InvalidRequestException("WELCOME_EMAIL_FAILED", "Không gửi được email thông tin tài khoản. Hãy kiểm tra cấu hình email rồi thử lại.");
+        }
     }
 
     private void audit(String action, AppUser user, Map<String, Object> oldValues,

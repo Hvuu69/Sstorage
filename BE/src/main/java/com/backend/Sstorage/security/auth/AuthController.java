@@ -7,6 +7,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.*;
 import com.backend.Sstorage.security.user.AppUser;
+import jakarta.validation.Valid;
 
 import java.util.Map;
 
@@ -15,9 +16,11 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final PasswordChangeService passwordChangeService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, PasswordChangeService passwordChangeService) {
         this.authService = authService;
+        this.passwordChangeService = passwordChangeService;
     }
 
     @PostMapping("/login")
@@ -54,5 +57,12 @@ public class AuthController {
     @GetMapping("/me")
     public AuthUserResponse currentUser(Authentication authentication) {
         return AuthUserResponse.from((AppUser) authentication.getPrincipal());
+    }
+
+    @PostMapping("/change-initial-password")
+    public AuthUserResponse changeInitialPassword(
+            Authentication authentication,
+            @Valid @RequestBody ChangeInitialPasswordRequest request) {
+        return passwordChangeService.changeInitialPassword(authentication.getName(), request);
     }
 }

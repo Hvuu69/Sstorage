@@ -35,6 +35,9 @@ public class AppUser implements UserDetails {
     @Column(name = "dealer_id")
     private UUID dealerId;
 
+    @Column(name = "employee_code", unique = true, length = 30)
+    private String employeeCode;
+
     @Column(name = "full_name", nullable = false, length = 150)
     private String fullName;
 
@@ -48,17 +51,32 @@ public class AppUser implements UserDetails {
     @Column(nullable = false, length = 20)
     private UserStatus status = UserStatus.ACTIVE;
 
+    @Column(name = "must_change_password", nullable = false, columnDefinition = "boolean default false")
+    private boolean mustChangePassword;
+
     protected AppUser() {
     }
 
     public AppUser(UserRole role, UUID dealerId, String fullName, String email,
                    String passwordHash, UserStatus status) {
+        this(role, dealerId, fullName, email, passwordHash, status, null);
+    }
+
+    public AppUser(UserRole role, UUID dealerId, String fullName, String email,
+                   String passwordHash, UserStatus status, String employeeCode) {
+        this(role, dealerId, fullName, email, passwordHash, status, employeeCode, false);
+    }
+
+    public AppUser(UserRole role, UUID dealerId, String fullName, String email,
+                   String passwordHash, UserStatus status, String employeeCode, boolean mustChangePassword) {
         this.role = role;
         this.dealerId = dealerId;
+        this.employeeCode = employeeCode;
         this.fullName = fullName;
         this.email = email;
         this.passwordHash = passwordHash;
         this.status = status;
+        this.mustChangePassword = mustChangePassword;
     }
 
     public UUID getId() {
@@ -73,6 +91,8 @@ public class AppUser implements UserDetails {
         return dealerId;
     }
 
+    public String getEmployeeCode() { return employeeCode; }
+
     public String getFullName() {
         return fullName;
     }
@@ -80,6 +100,8 @@ public class AppUser implements UserDetails {
     public UserStatus getStatus() {
         return status;
     }
+
+    public boolean isMustChangePassword() { return mustChangePassword; }
 
     public void updateAccount(UserRole role, UUID dealerId, String fullName, String email) {
         this.role = role;
@@ -94,6 +116,7 @@ public class AppUser implements UserDetails {
 
     public void changePassword(String passwordHash) {
         this.passwordHash = passwordHash;
+        this.mustChangePassword = false;
     }
 
     @Override

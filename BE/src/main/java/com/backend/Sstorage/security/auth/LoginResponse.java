@@ -14,5 +14,6 @@ public record LoginResponse(
         String email,
         String fullName,
         String role,
-        UUID dealerId
+        UUID dealerId,
+        boolean mustChangePassword
 ) {}

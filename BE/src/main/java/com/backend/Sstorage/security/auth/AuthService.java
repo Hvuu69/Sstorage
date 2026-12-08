@@ -2,6 +2,8 @@ package com.backend.Sstorage.security.auth;
 
 import com.backend.Sstorage.security.jwt.JwtService;
 import com.backend.Sstorage.security.user.AppUser;
+import com.backend.Sstorage.common.audit.AuditEvent;
+import com.backend.Sstorage.common.audit.AuditPort;
 
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -15,13 +17,16 @@ public class AuthService {
 
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
+    private final AuditPort auditPort;
 
     public AuthService(
             AuthenticationManager authenticationManager,
-            JwtService jwtService) {
+            JwtService jwtService,
+            AuditPort auditPort) {
 
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
+        this.auditPort = auditPort;
     }
 
     public LoginResponse login(LoginRequest request) {
@@ -35,6 +40,8 @@ public class AuthService {
                 );
 
         AppUser user = (AppUser) authentication.getPrincipal();
+        auditPort.record(new AuditEvent("USER_LOGIN", "USER_ACCOUNT", user.getId(),
+                user.getUsername(), null, null));
 
         String token = jwtService.generateToken(user);
 
@@ -56,7 +63,8 @@ public class AuthService {
                 user.getUsername(),
                 user.getFullName(),
                 user.getRole().getCode().name(),
-                user.getDealerId()
+                user.getDealerId(),
+                user.isMustChangePassword()
         );
     }
 }
