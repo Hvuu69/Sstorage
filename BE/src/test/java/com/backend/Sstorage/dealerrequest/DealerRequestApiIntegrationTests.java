@@ -260,7 +260,8 @@ class DealerRequestApiIntegrationTests {
         mockMvc.perform(get("/api/v1/dealer-requests/approved").with(user(staff)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].id").value(included.toString()))
-                .andExpect(jsonPath("$.content[0].items.length()").value(1));
+                .andExpect(jsonPath("$.content[0].totalLines").value(1))
+                .andExpect(jsonPath("$.content[0].items").doesNotExist());
     }
 
     @Test
@@ -272,7 +273,7 @@ class DealerRequestApiIntegrationTests {
                     .andExpect(status().isForbidden());
         }
         mockMvc.perform(get("/api/v1/dealer-requests").with(user(staff))).andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/v1/dealer-requests/approved").with(user(manager))).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/dealer-requests/approved").with(user(manager))).andExpect(status().isOk());
         mockMvc.perform(get("/api/v1/dealer-requests/my").with(user(manager))).andExpect(status().isForbidden());
         mockMvc.perform(get("/api/v1/dealer-requests")).andExpect(status().isUnauthorized());
         mockMvc.perform(delete("/api/v1/dealer-requests/{id}", id).with(user(manager)))

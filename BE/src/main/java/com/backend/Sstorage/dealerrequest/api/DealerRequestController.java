@@ -62,11 +62,11 @@ public class DealerRequestController {
     }
 
     @GetMapping("/approved")
-    @PreAuthorize("hasRole('WAREHOUSE_STAFF')")
-    public PageResponse<StockRequestDetailResponse> listApproved(
+    @PreAuthorize("hasAnyRole('WAREHOUSE_MANAGER','WAREHOUSE_STAFF')")
+    public PageResponse<StockRequestSummaryResponse> listApproved(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
-            @RequestParam(defaultValue = "createdAt,asc") String sort) {
+            @RequestParam(defaultValue = "reviewedAt,desc") String sort) {
         return PageResponse.from(service.listApproved(
                 PageRequestFactory.create(page, size, sort, ALLOWED_SORTS)));
     }

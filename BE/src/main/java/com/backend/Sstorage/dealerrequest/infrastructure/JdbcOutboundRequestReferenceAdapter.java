@@ -19,7 +19,8 @@ public class JdbcOutboundRequestReferenceAdapter implements OutboundRequestRefer
     @Override
     public Set<UUID> activeOutboundRequestIds() {
         return new HashSet<>(jdbcTemplate.query(
-                "select request_id from public.outbound_receipts where status <> 'CANCELLED'",
+                "select request_id from public.outbound_receipts "
+                        + "where request_id is not null and status <> 'CANCELLED'",
                 (resultSet, rowNumber) -> resultSet.getObject("request_id", UUID.class)));
     }
 }

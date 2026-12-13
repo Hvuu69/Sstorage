@@ -16,6 +16,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.OffsetDateTime;
@@ -68,6 +69,7 @@ public class StockRequest {
     private OffsetDateTime updatedAt;
 
     @OneToMany(mappedBy = "request", cascade = CascadeType.PERSIST)
+    @BatchSize(size = 50)
     private List<StockRequestItem> items = new ArrayList<>();
 
     protected StockRequest() {
@@ -89,6 +91,13 @@ public class StockRequest {
         this.reviewedBy = reviewer;
         this.reviewNote = reviewNote;
         this.reviewedAt = reviewedAt;
+    }
+
+    public void fulfill() {
+        if (status != StockRequestStatus.APPROVED) {
+            throw new IllegalStateException("Chi yeu cau da duyet moi duoc hoan tat xuat kho.");
+        }
+        status = StockRequestStatus.FULFILLED;
     }
 
     public UUID getId() { return id; }
