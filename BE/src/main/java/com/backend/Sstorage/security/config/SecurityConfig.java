@@ -147,8 +147,11 @@ public class SecurityConfig {
 
                         // 5. CÁC API MỚI (/api/v1/...)
                         // 5.1. Nhập kho / Xuất kho
-                        .requestMatchers("/api/v1/imports/**", "/api/v1/exports/**")
+                        .requestMatchers("/api/v1/imports/**")
                         .hasAnyRole("ADMIN", "WAREHOUSE_MANAGER", "WAREHOUSE_STAFF")
+
+                        .requestMatchers("/api/v1/exports/**")
+                        .hasAnyRole("WAREHOUSE_MANAGER", "WAREHOUSE_STAFF")
 
                         // 5.2. Sản phẩm (ai đã đăng nhập cũng xem được, DEALER cũng cần xem)
                         .requestMatchers("/api/v1/products/**")

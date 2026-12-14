@@ -62,6 +62,17 @@ public class InventoryTransaction {
         this.quantityDelta = quantityDelta;
     }
 
+    public static InventoryTransaction outbound(Product product, UUID outboundItemId, long quantity) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("So luong xuat phai lon hon 0.");
+        }
+        InventoryTransaction transaction = new InventoryTransaction();
+        transaction.product = product;
+        transaction.outboundItemId = outboundItemId;
+        transaction.quantityDelta = -quantity;
+        return transaction;
+    }
+
     public UUID getId() {
         return id;
     }
