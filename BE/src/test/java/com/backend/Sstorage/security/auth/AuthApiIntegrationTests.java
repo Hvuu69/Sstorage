@@ -40,8 +40,7 @@ class AuthApiIntegrationTests {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    @Autowired
-    private ObjectMapper objectMapper;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     private UserRole managerRole;
 

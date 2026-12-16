@@ -3,6 +3,7 @@ package com.backend.Sstorage.common.notification;
 
 import com.backend.Sstorage.common.audit.AuditEvent;
 
+import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -14,6 +15,9 @@ import java.util.UUID;
 
 @Component
 public class WarehouseNotificationPublisher {
+
+    private final JdbcTemplate jdbcTemplate;
+    private final Environment environment;
 
     private record Definition(
             String title,
@@ -175,12 +179,12 @@ public class WarehouseNotificationPublisher {
                                     "WORKFLOW"))
             );
 
-    private final JdbcTemplate jdbcTemplate;
-
     public WarehouseNotificationPublisher(
-            JdbcTemplate jdbcTemplate
+            JdbcTemplate jdbcTemplate,
+            Environment environment
     ) {
         this.jdbcTemplate = jdbcTemplate;
+        this.environment = environment;
     }
 
     /**
@@ -229,8 +233,7 @@ public class WarehouseNotificationPublisher {
                         (reference.isBlank() ? "" : " " + reference) +
                         " Người thực hiện: " + actor + ".";
 
-        jdbcTemplate.update(
-                """
+        String sql = """
                 INSERT INTO public.warehouse_notifications (
                     id,
                     title,
@@ -243,10 +246,12 @@ public class WarehouseNotificationPublisher {
                     source_audit_id
                 )
                 VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), ?)
-
-                ON CONFLICT (source_audit_id)
-                DO NOTHING
-                """,
+                """;
+        if (!java.util.Arrays.asList(environment.getActiveProfiles()).contains("test")) {
+            sql += " ON CONFLICT (source_audit_id) DO NOTHING";
+        }
+        jdbcTemplate.update(
+                sql,
 
                 UUID.randomUUID(),
                 definition.title(),

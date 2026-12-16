@@ -3,6 +3,7 @@ package com.backend.Sstorage.common.notification;
 
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -10,9 +11,11 @@ import org.springframework.stereotype.Component;
 public class NotificationSchemaInitializer implements ApplicationRunner {
 
     private final JdbcTemplate jdbcTemplate;
+    private final Environment environment;
 
-    public NotificationSchemaInitializer(JdbcTemplate jdbcTemplate) {
+    public NotificationSchemaInitializer(JdbcTemplate jdbcTemplate, Environment environment) {
         this.jdbcTemplate = jdbcTemplate;
+        this.environment = environment;
     }
 
     @Override
@@ -20,6 +23,9 @@ public class NotificationSchemaInitializer implements ApplicationRunner {
         createTables();
         addSourceColumns();
         createIndexes();
+
+        // H2 backs API integration tests; create tables, but skip PostgreSQL-only backfills.
+        if (java.util.Arrays.asList(environment.getActiveProfiles()).contains("test")) return;
 
         backfillInboundReceipts();
         backfillInventoryVouchers();
@@ -38,7 +44,7 @@ public class NotificationSchemaInitializer implements ApplicationRunner {
                     entity_type VARCHAR(80),
                     entity_id UUID,
                     actor VARCHAR(254),
-                    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
                 )
                 """);
 
@@ -52,7 +58,7 @@ public class NotificationSchemaInitializer implements ApplicationRunner {
                         REFERENCES public.users(id)
                         ON DELETE CASCADE,
 
-                    read_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                    read_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
 
                     PRIMARY KEY (notification_id, user_id)
                 )
