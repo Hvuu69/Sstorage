@@ -121,11 +121,11 @@ public class DealerRequestService {
     }
 
     @Transactional(readOnly = true)
-    public Page<StockRequestDetailResponse> listApproved(Pageable pageable) {
+    public Page<StockRequestSummaryResponse> listApproved(Pageable pageable) {
         Set<UUID> excluded = outboundReferencePort.activeOutboundRequestIds();
         return requestRepository.findAll(specification(null, null, StockRequestStatus.APPROVED,
                         null, null, excluded), pageable)
-                .map(StockRequestDetailResponse::from);
+                .map(StockRequestSummaryResponse::from);
     }
 
     @Transactional
