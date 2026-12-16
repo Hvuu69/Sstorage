@@ -158,6 +158,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/categories/**", "/api/v1/units/**")
                         .hasAnyRole("ADMIN", "WAREHOUSE_MANAGER", "WAREHOUSE_STAFF", "DEALER")
 
+                        // 5.4. AI/ML Dự báo, Cảnh báo rủi ro & Trợ lý AI nội bộ (chỉ nội bộ kho)
+                        .requestMatchers("/api/v1/ml/**")
+                        .hasAnyRole("ADMIN", "WAREHOUSE_MANAGER", "WAREHOUSE_STAFF")
+
                         // 6. Các request khác vẫn phải đăng nhập
                         .anyRequest().authenticated()
                 )
